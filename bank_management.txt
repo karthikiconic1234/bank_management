@@ -1,0 +1,149 @@
+import sqlite3 as sq
+def connect():
+    return sq.connect("karthikbank.db")
+def createtable():
+    conn=connect()
+    cur=conn.cursor()
+    cur.execute("create table if not exists users(id int,name varchar(100),password varchar(100),bal int)")
+    cur.execute("create table if not exists statment(sid integer primary key Autoincrement,usid int,credit int,debit int,beforbalance int,afterbalance int,transdatedate datetime,touser int,remark varchar(100))")
+    conn.commit()
+    conn.close()
+def register():
+    conn=connect()
+    cur=conn.cursor()
+    i=int(input("enter id"))
+    n=input("name")
+    pas=input("password")
+    b=500
+    import datetime
+    x = datetime.datetime.now()
+    cur.execute("insert into users (id,name,password,bal) values(?,?,?,?)",(i,n,pas,b))
+    cur.execute("insert into statment(usid,credit,beforbalance,afterbalance,transdatedate,remark)values (?,?,?,?,?,?)",(i,b,0,b,x,'account created'))
+    conn.commit()
+    conn=connect()
+    cur=conn.cursor()
+    cur.execute("select * from statment")
+    #[[0]]
+    #[0]
+    x=cur.fetchone()
+    print(x)
+    conn.close()
+def updatedata():
+    i=int(input("enter id"))
+    pas=int(input("password"))
+    conn=connect()
+    cur=conn.cursor()
+    cur.execute("update users set password=? where id=?",(pas,i))
+    conn.commit()
+    conn.close()
+def checkbal(r):
+    conn=connect()
+    cur=conn.cursor()
+    cur.execute("select bal from users where id=?",(r,))
+    return cur.fetchone()[0]
+def withdraw(r):
+    s=int(input("enter the amnt which you are going to withdraw"))
+    conn=connect()
+    cur=conn.cursor()
+    if (checkbal(r)-s)>=0:
+        cur.execute("update users set bal=bal-? where id=?",(s,r))
+    else:
+        print("insufficient balance in your account")
+    conn.commit()
+    conn.close()
+
+def deposit(r):
+    conn=connect()
+    cur=conn.cursor()
+    bal1=int(input("enter amt to deposit"))
+    cur.execute("update users set bal=bal+? where id=?",(bal1,r))
+    conn.commit()
+    conn.close()
+def transfer(r):
+    i=int(input("enter id"))
+    conn=connect()
+    cur=conn.cursor()
+    cur.execute("select * from users")
+    data=cur.fetchall()
+    ix=0
+    for k in data:
+        if k[0]==i:
+            ix=+1
+            break
+    if ix==1:
+        s=int(input("enter the amnt which you are going to withdraw"))
+        conn=connect()
+        cur=conn.cursor()
+        if (checkbal(r)-s)>=0:
+            cur.execute("update users set bal=bal-? where id=?",(s,r))
+            cur.execute("update users set bal=bal+? where id=?",(s,i))
+        else:
+            print("insufficient balance in your account")
+        conn.commit()
+        conn.close()
+    else:
+        print("id not found")
+
+def trans(r):
+    while 1:
+        n3=int(input("enter 1 for deposit.... 2 for withdraw 3.transfer 4.balance"))
+        if n3==1:
+            deposit(r)
+        elif n3==4:
+            print(checkbal(r))
+        elif n3==2:
+            withdraw(r)
+        elif n3==3:
+            transfer(r)
+        else:
+            break
+def login():
+    id1=int(input("enter id"))
+    p=input("password")
+    conn=connect()
+    cur=conn.cursor()
+    cur.execute("select * from users")
+    data=cur.fetchall()
+    d=[]
+    r=0
+    i=0
+    for k in data:
+        if k[0]==id1:
+            r=k[0]
+            p2=k[2]
+            i=+1
+            break
+    if i==1:
+        if p==p2:
+            print("login success")
+            print(r)
+            trans(r)
+        else:
+            print("wrong password")
+            pc=int(input("if u want to change password press 1....press 2 to try again"))
+            if pc==1:
+                updatedata()
+            elif pc==2:
+                login()
+            else:
+                pass
+    else:
+        print("id not exist")
+        agf1=int(input("if u want to register press 1....press 2 to try again"))
+        if agf1==1:
+            register()
+        elif agf1==2:
+            login()
+        else:
+            pass
+    conn.commit()
+    conn.close()
+createtable()
+while 1:
+    a=int(input("1.register 2.login"))
+    if a==1:
+        register()
+    elif a==2:
+        login()
+    else:
+        pass
